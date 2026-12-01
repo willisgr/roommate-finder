@@ -4,9 +4,24 @@ import com.roommatefinder.entities.Profile;
 
 import java.util.Map;
 
+/**
+ * Defines operations for finding and calculating compatibility between roommate profiles.
+ */
 public interface ProfileMatchingService {
-    // returns the map with the candidate id and the match percent as an integer.
+    /**
+     * Finds matches for a profile and returns their compatibility percentages.
+     *
+     * @param user profile for which to find candidates
+     * @return a map from candidate profile ID to match percentage
+     */
     Map<Long, Integer> getUserMatches(Profile user);
-    // returns a match percent as an integer between two users.
+
+    /**
+     * Calculates the compatibility percentage between two profiles.
+     *
+     * @param targetUser profile seeking a match
+     * @param candidateUser profile being evaluated
+     * @return compatibility percentage as an integer
+     */
     int getUserMatch(Profile targetUser, Profile candidateUser);
 }
