@@ -18,5 +18,7 @@ public interface FriendshipMapper {
     List<FriendshipDto> toDtoList(List<Friendship> friendships);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "user", ignore = true)
+    @Mapping(target = "friend", ignore = true)
     Friendship toEntity(CreateFriendshipDto friendship);
 }

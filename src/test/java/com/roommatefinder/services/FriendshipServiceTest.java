@@ -78,7 +78,6 @@ class FriendshipServiceTest {
         User user = new User();
         User friend = new User();
         Friendship friendship = new Friendship();
-        friendship.setFriend(friend);
         FriendshipDto expected = new FriendshipDto(1L, 10L, 20L, "PENDING");
 
         when(userService.findUser(10L)).thenReturn(user);
@@ -91,6 +90,8 @@ class FriendshipServiceTest {
         FriendshipDto actual = friendshipService.createFriendship(request);
 
         assertSame(expected, actual);
+        assertSame(user, friendship.getUser());
+        assertSame(friend, friendship.getFriend());
         assertEquals(List.of(friendship), user.getFriendshipList());
         assertEquals(List.of(friendship), friend.getFriendshipList());
         verify(userRepository).save(user);

@@ -13,6 +13,7 @@ import lombok.*;
 @Table(name = "friendships")
 public class Friendship {
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
     private Long id;
 

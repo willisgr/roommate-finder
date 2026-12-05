@@ -47,7 +47,7 @@ public class FriendshipService {
     public FriendshipDto createFriendship(CreateFriendshipDto request) {
         // check if both users exist or throw not found exception
         var user = userService.findUser(request.getUserId());
-        userService.findUser(request.getFriendId());
+        var friend = userService.findUser(request.getFriendId());
 
         // check if the friendship to create already exists
         if (friendshipRepository.existsByUserIdAndFriendId(request.getUserId(), request.getFriendId())) {
@@ -58,6 +58,8 @@ public class FriendshipService {
         }
 
         var friendship = friendshipMapper.toEntity(request);
+        friendship.setUser(user);
+        friendship.setFriend(friend);
         user.addFriendship(friendship);
         userRepository.save(user);
         return friendshipMapper.toDto(friendship);
