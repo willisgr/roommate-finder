@@ -5,6 +5,7 @@ import com.roommatefinder.dtos.CreateUserRequest;
 import com.roommatefinder.dtos.DeleteUserRequest;
 import com.roommatefinder.dtos.UpdatePasswordRequest;
 import com.roommatefinder.dtos.UserDto;
+import com.roommatefinder.dtos.LoginRequest;
 import com.roommatefinder.services.UserService;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -52,6 +53,13 @@ public class UserController {
     public ResponseEntity<UserDto> createUser(@RequestBody CreateUserRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(userService.createUser(request));
     }
+
+
+    @PostMapping("/login")
+    public ResponseEntity<UserDto> login(@RequestBody LoginRequest request) {
+        return ResponseEntity.ok(userService.login(request));
+    }
+
 
     /**
      * Updates the username and email address of the identified user. This operation does not
