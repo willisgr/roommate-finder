@@ -20,28 +20,15 @@ The project involves the planning and development of a roommate finder applicati
 - Spring Boot
 - MySQL
 - React
+- Docker
 
 ---
 
-## Running The Application
-
-### Before Running You Must Have:
-
-- JDK 25
-- Maven
-- MySQL Server 9.7.2
-
-### Steps To Run:
-
-1. Clone the repo from GitHub
-2. Change application configuration to connect to your MySQL instance.
-3. Build and run the application using Maven
-
-## Running The Test Environment
+## Running The Application Demo
 
 ### Prerequisites
 
-- WSL if running on Windows
+- Windows: Have Windows Subsystem For Linux (WSL) installed
 - Docker Desktop
 
 ### Running
@@ -51,3 +38,7 @@ The project involves the planning and development of a roommate finder applicati
 ~~~bash
 docker-compose up --build
 ~~~
+
+- The UI should be accessible at localhost:3000 in your browser
+- The app should start with 50 test users
+- Login Example: username = testuser01, password = password
