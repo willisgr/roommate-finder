@@ -7,12 +7,14 @@ import com.roommatefinder.exceptions.FriendshipAlreadyExistsException;
 import com.roommatefinder.exceptions.FriendshipNotFoundException;
 import com.roommatefinder.mappers.FriendshipMapper;
 import com.roommatefinder.repositories.FriendshipRepository;
-import com.roommatefinder.repositories.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Provides business operations for creating, retrieving, updating, and deleting friendships.
@@ -23,7 +25,6 @@ public class FriendshipService {
     private final UserService userService;
     private final FriendshipMapper friendshipMapper;
     private final FriendshipRepository friendshipRepository;
-    private final UserRepository userRepository;
 
     /**
      * Retrieves all friendships associated with a user.
@@ -32,8 +33,9 @@ public class FriendshipService {
      * @return the user's friendships as DTOs
      */
     public List<FriendshipDto> getUserFriendships(Long userId) {
-        var user = userService.findUser(userId);
-        return friendshipMapper.toDtoList(user.getFriendshipList());
+        userService.findUser(userId);
+        return friendshipMapper.toDtoList(
+                friendshipRepository.findByUser_IdOrFriend_Id(userId, userId));
     }
 
     /**
@@ -45,6 +47,11 @@ public class FriendshipService {
      */
     @Transactional
     public FriendshipDto createFriendship(CreateFriendshipDto request) {
+        if (Objects.equals(request.getUserId(), request.getFriendId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "A user cannot send a friend request to themselves.");
+        }
+
         // check if both users exist or throw not found exception
         var user = userService.findUser(request.getUserId());
         var friend = userService.findUser(request.getFriendId());
@@ -58,11 +65,10 @@ public class FriendshipService {
         }
 
         var friendship = friendshipMapper.toEntity(request);
-        friendship.setUser(user);
         friendship.setFriend(friend);
         user.addFriendship(friendship);
-        userRepository.save(user);
-        return friendshipMapper.toDto(friendship);
+        var saved = friendshipRepository.saveAndFlush(friendship);
+        return friendshipMapper.toDto(saved);
     }
 
     /**

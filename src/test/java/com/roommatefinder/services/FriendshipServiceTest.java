@@ -9,7 +9,8 @@ import com.roommatefinder.exceptions.FriendshipNotFoundException;
 import com.roommatefinder.exceptions.UserNotFoundException;
 import com.roommatefinder.mappers.FriendshipMapper;
 import com.roommatefinder.repositories.FriendshipRepository;
-import com.roommatefinder.repositories.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -38,27 +39,26 @@ class FriendshipServiceTest {
     @Mock
     private FriendshipRepository friendshipRepository;
 
-    @Mock
-    private UserRepository userRepository;
-
     @InjectMocks
     private FriendshipService friendshipService;
 
     @Test
-    void getUserFriendshipsReturnsMappedFriendships() {
+    void getUserFriendshipsIncludesIncomingRequests() {
         User user = new User();
         Friendship friendship = new Friendship();
-        user.setFriendshipList(List.of(friendship));
-        FriendshipDto expected = new FriendshipDto(1L, 10L, 20L, "PENDING");
+        FriendshipDto expected = new FriendshipDto(1L, 20L, 10L, "PENDING");
 
         when(userService.findUser(10L)).thenReturn(user);
-        when(friendshipMapper.toDtoList(user.getFriendshipList()))
+        when(friendshipRepository.findByUser_IdOrFriend_Id(10L, 10L))
+                .thenReturn(List.of(friendship));
+        when(friendshipMapper.toDtoList(List.of(friendship)))
                 .thenReturn(List.of(expected));
 
         List<FriendshipDto> actual = friendshipService.getUserFriendships(10L);
 
         assertEquals(List.of(expected), actual);
-        verify(friendshipMapper).toDtoList(user.getFriendshipList());
+        verify(friendshipRepository).findByUser_IdOrFriend_Id(10L, 10L);
+        verify(friendshipMapper).toDtoList(List.of(friendship));
     }
 
     @Test
@@ -73,7 +73,7 @@ class FriendshipServiceTest {
     }
 
     @Test
-    void createFriendshipAssociatesAndSavesUsers() {
+    void createFriendshipAssociatesAndSavesSingleRecord() {
         CreateFriendshipDto request = new CreateFriendshipDto(10L, 20L, "PENDING");
         User user = new User();
         User friend = new User();
@@ -85,6 +85,7 @@ class FriendshipServiceTest {
         when(friendshipRepository.existsByUserIdAndFriendId(10L, 20L)).thenReturn(false);
         when(friendshipRepository.existsByUserIdAndFriendId(20L, 10L)).thenReturn(false);
         when(friendshipMapper.toEntity(request)).thenReturn(friendship);
+        when(friendshipRepository.saveAndFlush(friendship)).thenReturn(friendship);
         when(friendshipMapper.toDto(friendship)).thenReturn(expected);
 
         FriendshipDto actual = friendshipService.createFriendship(request);
@@ -93,8 +94,8 @@ class FriendshipServiceTest {
         assertSame(user, friendship.getUser());
         assertSame(friend, friendship.getFriend());
         assertEquals(List.of(friendship), user.getFriendshipList());
-        assertEquals(List.of(friendship), friend.getFriendshipList());
-        verify(userRepository).save(user);
+        assertEquals(List.of(), friend.getFriendshipList());
+        verify(friendshipRepository).saveAndFlush(friendship);
     }
 
     @Test
@@ -106,7 +107,19 @@ class FriendshipServiceTest {
         assertThrows(UserNotFoundException.class,
                 () -> friendshipService.createFriendship(request));
 
-        verifyNoInteractions(friendshipMapper, friendshipRepository, userRepository);
+        verifyNoInteractions(friendshipMapper, friendshipRepository);
+    }
+
+    @Test
+    void createFriendshipRejectsRequestsToSelf() {
+        CreateFriendshipDto request = new CreateFriendshipDto(10L, 10L, "PENDING");
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> friendshipService.createFriendship(request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        verifyNoInteractions(userService, friendshipMapper, friendshipRepository);
     }
 
     @Test
@@ -119,7 +132,7 @@ class FriendshipServiceTest {
         assertThrows(UserNotFoundException.class,
                 () -> friendshipService.createFriendship(request));
 
-        verifyNoInteractions(friendshipMapper, friendshipRepository, userRepository);
+        verifyNoInteractions(friendshipMapper, friendshipRepository);
     }
 
     @Test
@@ -132,7 +145,7 @@ class FriendshipServiceTest {
         assertThrows(FriendshipAlreadyExistsException.class,
                 () -> friendshipService.createFriendship(request));
 
-        verifyNoInteractions(friendshipMapper, userRepository);
+        verifyNoInteractions(friendshipMapper);
     }
 
     @Test
@@ -146,7 +159,7 @@ class FriendshipServiceTest {
         assertThrows(FriendshipAlreadyExistsException.class,
                 () -> friendshipService.createFriendship(request));
 
-        verifyNoInteractions(friendshipMapper, userRepository);
+        verifyNoInteractions(friendshipMapper);
     }
 
     @Test

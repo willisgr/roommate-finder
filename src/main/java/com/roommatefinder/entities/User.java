@@ -49,7 +49,7 @@ public class User {
 
     public void addFriendship(Friendship friendship) {
         this.friendshipList.add(friendship);
-        friendship.getFriend().friendshipList.add(friendship);
+        friendship.setUser(this);
     }
 
 }

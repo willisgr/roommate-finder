@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
     Users,
     UserPlus,
@@ -12,10 +12,11 @@ import {
     RefreshCw,
     Send,
 } from 'lucide-react'
-
-const CURRENT_USER_ID = 1
+import { useAuth } from '../context/AuthContext'
 
 function Friends() {
+    const { currentUser } = useAuth()
+    const currentUserId = currentUser?.userId
     const [friendships, setFriendships] = useState([])
     const [users, setUsers] = useState([])
     const [profiles, setProfiles] = useState([])
@@ -27,14 +28,14 @@ function Friends() {
     const [success, setSuccess] = useState('')
     const sendingFriendRequests = useRef(new Set())
 
-    const loadFriendsData = async () => {
+    const loadFriendsData = useCallback(async () => {
         setLoading(true)
         setError('')
 
         try {
             const [friendshipsResponse, usersResponse, profilesResponse] =
                 await Promise.all([
-                    fetch(`/friendships/${CURRENT_USER_ID}`),
+                    fetch(`/friendships/${currentUserId}`),
                     fetch('/users'),
                     fetch('/profile'),
                 ])
@@ -61,11 +62,11 @@ function Friends() {
         } finally {
             setLoading(false)
         }
-    }
+    }, [currentUserId])
 
     useEffect(() => {
         loadFriendsData()
-    }, [])
+    }, [loadFriendsData])
 
     const getUser = (userId) =>
         users.find((user) => user.userId === userId)
@@ -109,9 +110,9 @@ function Friends() {
             friendships.filter(
                 (friendship) =>
                     friendship.status?.toUpperCase() === 'PENDING' &&
-                    friendship.friendId === CURRENT_USER_ID
+                    friendship.friendId === currentUserId
             ),
-        [friendships]
+        [currentUserId, friendships]
     )
 
     const outgoingRequests = useMemo(
@@ -121,7 +122,7 @@ function Friends() {
                 .filter(
                     (friendship) =>
                         friendship.status?.toUpperCase() === 'PENDING' &&
-                        friendship.userId === CURRENT_USER_ID
+                        friendship.userId === currentUserId
                 )
                 .forEach((friendship) => {
                     if (!requestsByFriend.has(friendship.friendId)) {
@@ -131,18 +132,18 @@ function Friends() {
 
             return Array.from(requestsByFriend.values())
         },
-        [friendships]
+        [currentUserId, friendships]
     )
 
     const relatedUserIds = friendships.map((friendship) =>
-        friendship.userId === CURRENT_USER_ID
+        friendship.userId === currentUserId
             ? friendship.friendId
             : friendship.userId
     )
 
     const availableUsers = users.filter(
         (user) =>
-            user.userId !== CURRENT_USER_ID &&
+            user.userId !== currentUserId &&
             !relatedUserIds.includes(user.userId)
     )
 
@@ -155,7 +156,7 @@ function Friends() {
     })
 
     const handleFriendRequest = async (friendId) => {
-        if (sendingFriendRequests.current.has(friendId)) return
+        if (sendingFriendRequests.current.size > 0) return
 
         sendingFriendRequests.current.add(friendId)
         setActionLoading(friendId)
@@ -169,7 +170,7 @@ function Friends() {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    userId: CURRENT_USER_ID,
+                    userId: currentUserId,
                     friendId,
                     status: 'PENDING',
                 }),
@@ -397,7 +398,7 @@ function Friends() {
                     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                         {acceptedFriends.map((friendship) => {
                             const friendId =
-                                friendship.userId === CURRENT_USER_ID
+                                friendship.userId === currentUserId
                                     ? friendship.friendId
                                     : friendship.userId
 
@@ -492,11 +493,13 @@ function Friends() {
                             >
                                 <button
                                     onClick={() => handleFriendRequest(user.userId)}
-                                    disabled={actionLoading === user.userId}
+                                    disabled={actionLoading !== null}
                                     className="flex items-center gap-2 rounded-lg bg-[#168F82] px-3 py-2 text-sm font-medium text-white transition hover:bg-[#11766C] disabled:opacity-50"
                                 >
                                     <UserPlus size={16} />
-                                    Add Friend
+                                    {actionLoading === user.userId
+                                        ? 'Sending...'
+                                        : 'Add Friend'}
                                 </button>
                             </UserCard>
                         ))}
