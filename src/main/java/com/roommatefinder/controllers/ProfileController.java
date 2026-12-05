@@ -13,6 +13,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 
+/**
+ * HTTP endpoints for managing profiles and calculating roommate matches.
+ */
 @RestController
 @RequestMapping("/profile")
 public class ProfileController {
@@ -35,12 +38,22 @@ public class ProfileController {
 
     }
 
+    /**
+     * Returns the profile belonging to a user.
+     *
+     * @param id ID of the user
+     * @return the requested profile
+     */
     @GetMapping("/{id}")
     public ResponseEntity<ProfileDto> getProfileById(@PathVariable Long id) {
         return ResponseEntity.ok(profileService.getProfile(id));
     }
 
-    // might want to use an abbreviated profile dto for this
+    /**
+     * Returns all profiles.
+     *
+     * @return all profiles as DTOs
+     */
     @GetMapping
     public Iterable<ProfileDto> getProfiles() {
         return profileRepository.findAll()
@@ -49,23 +62,56 @@ public class ProfileController {
                 .toList();
     }
 
+    /**
+     * Creates a profile for an existing user. The DTO fields are {@code userId}, {@code firstName},
+     * {@code lastName}, {@code userAge}, {@code gender}, {@code matchGender}, {@code city},
+     * {@code isStudent}, {@code school}, {@code collegeMajor}, {@code sharedGroceries},
+     * {@code isPetFriendly}, {@code delegatedChores}, {@code cleanlinessPreference},
+     * {@code socialPreference}, and {@code guestPreference}.
+     *
+     * @param data profile DTO containing the owner ID, personal details, and roommate preferences
+     * @return the created profile DTO with HTTP 201
+     */
     @PostMapping
     public ResponseEntity<ProfileDto> createProfile(@RequestBody ProfileDto data) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(profileService.createProfile(data));
     }
 
+    /**
+     * Updates the existing profile identified by {@code userId}, using the personal details and
+     * roommate preferences in the DTO. The DTO fields are {@code userId}, {@code firstName},
+     * {@code lastName}, {@code userAge}, {@code gender}, {@code matchGender}, {@code city},
+     * {@code isStudent}, {@code school}, {@code collegeMajor}, {@code sharedGroceries},
+     * {@code isPetFriendly}, {@code delegatedChores}, {@code cleanlinessPreference},
+     * {@code socialPreference}, and {@code guestPreference}.
+     *
+     * @param data profile DTO containing the owner ID and profile values
+     * @return the updated profile DTO with HTTP 200
+     */
     @PutMapping
     public ResponseEntity<ProfileDto> updateProfile(@RequestBody ProfileDto data) {
         return ResponseEntity.ok(profileService.updateProfile(data));
     }
 
+    /**
+     * Deletes a user's profile.
+     *
+     * @param id ID of the user who owns the profile
+     * @return an empty HTTP 204 response
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProfile(@PathVariable Long id) {
         profileService.deleteProfile(id);
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * Calculates the match percentage between two profiles.
+     *
+     * @param request IDs of the target and candidate users
+     * @return the match result, or HTTP 404 if either profile does not exist
+     */
     @GetMapping("/get-match")
     public ResponseEntity<MatchResultDto> getSingleMatch(FindMatchDto request) {
         var target = profileRepository.findById(request.getTargetUserId()).orElse(null);
@@ -79,6 +125,12 @@ public class ProfileController {
         return ResponseEntity.ok(result);
     }
 
+    /**
+     * Calculates match percentages between a user's profile and eligible candidates.
+     *
+     * @param id ID of the target user
+     * @return match results, or HTTP 404 if the target profile does not exist
+     */
     @GetMapping("/{id}/get-all-matches")
     public ResponseEntity<Iterable<MatchResultDto>> getAllMatches(@PathVariable Long id) {
         var target = profileRepository.findById(id).orElse(null);
