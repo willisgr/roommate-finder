@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
     Users,
     UserPlus,
@@ -25,6 +25,7 @@ function Friends() {
     const [error, setError] = useState('')
     const [actionLoading, setActionLoading] = useState(null)
     const [success, setSuccess] = useState('')
+    const sendingFriendRequests = useRef(new Set())
 
     const loadFriendsData = async () => {
         setLoading(true)
@@ -114,12 +115,22 @@ function Friends() {
     )
 
     const outgoingRequests = useMemo(
-        () =>
-            friendships.filter(
-                (friendship) =>
-                    friendship.status?.toUpperCase() === 'PENDING' &&
-                    friendship.userId === CURRENT_USER_ID
-            ),
+        () => {
+            const requestsByFriend = new Map()
+            friendships
+                .filter(
+                    (friendship) =>
+                        friendship.status?.toUpperCase() === 'PENDING' &&
+                        friendship.userId === CURRENT_USER_ID
+                )
+                .forEach((friendship) => {
+                    if (!requestsByFriend.has(friendship.friendId)) {
+                        requestsByFriend.set(friendship.friendId, friendship)
+                    }
+                })
+
+            return Array.from(requestsByFriend.values())
+        },
         [friendships]
     )
 
@@ -144,6 +155,9 @@ function Friends() {
     })
 
     const handleFriendRequest = async (friendId) => {
+        if (sendingFriendRequests.current.has(friendId)) return
+
+        sendingFriendRequests.current.add(friendId)
         setActionLoading(friendId)
         setError('')
         setSuccess('')
@@ -172,6 +186,7 @@ function Friends() {
         } catch (err) {
             setError(err.message)
         } finally {
+            sendingFriendRequests.current.delete(friendId)
             setActionLoading(null)
         }
     }

@@ -14,8 +14,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Business logic for creating, reading, updating and deleting roommate profiles.
- * A profile shares its id with the user it belongs to.
+ * Provides business operations for creating, reading, updating, and deleting roommate profiles.
+ * A profile shares its ID with the user it belongs to.
  */
 @Service
 @AllArgsConstructor
@@ -88,6 +88,13 @@ public class ProfileService {
         log.info("Deleted profile for user id: {}", userId);
     }
 
+    /**
+     * Finds a profile by its owner's user ID.
+     *
+     * @param userId ID of the profile owner
+     * @return the matching profile entity
+     * @throws ProfileNotFoundException if the user has no profile
+     */
     private Profile findProfile(Long userId) {
         return profileRepository.findById(userId)
                 .orElseThrow(() -> new ProfileNotFoundException(userId));
