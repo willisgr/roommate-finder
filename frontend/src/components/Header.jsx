@@ -1,7 +1,10 @@
 
 import { Search, Bell, UserRound } from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
 
 function Header() {
+    const { currentUser } = useAuth()
+
     return (
         <header className="h-20 bg-white border-b border-gray-200 flex items-center justify-between px-8">
 
@@ -31,8 +34,9 @@ function Header() {
 
                     <div>
                         <p className="text-sm font-semibold text-[#172B45]">
-                            Welcome!
+                            Welcome, {currentUser?.username}!
                         </p>
+
                         <p className="text-xs text-gray-500">
                             My Account
                         </p>

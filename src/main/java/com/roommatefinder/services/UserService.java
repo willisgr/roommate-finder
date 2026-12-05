@@ -10,6 +10,7 @@ import com.roommatefinder.exceptions.WrongPasswordException;
 import com.roommatefinder.mappers.UserMapper;
 import com.roommatefinder.repositories.ProfileRepository;
 import com.roommatefinder.repositories.UserRepository;
+import com.roommatefinder.dtos.LoginRequest;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -78,4 +79,17 @@ public class UserService {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));
     }
+
+
+    public UserDto login(LoginRequest request) {
+        var user = userRepository.findByUsername(request.getUsername())
+                .orElseThrow(() -> new RuntimeException("Invalid username or password"));
+
+        if (!request.getPassword().equals(user.getPassword())) {
+            throw new RuntimeException("Invalid username or password");
+        }
+
+        return userMapper.toDto(user);
+    }
+
 }
