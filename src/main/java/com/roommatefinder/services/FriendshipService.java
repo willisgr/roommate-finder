@@ -2,6 +2,7 @@ package com.roommatefinder.services;
 
 import com.roommatefinder.dtos.CreateFriendshipDto;
 import com.roommatefinder.dtos.FriendshipDto;
+import com.roommatefinder.dtos.UpdateFriendshipStatusDto;
 import com.roommatefinder.entities.Friendship;
 import com.roommatefinder.exceptions.FriendshipAlreadyExistsException;
 import com.roommatefinder.exceptions.FriendshipNotFoundException;
@@ -45,6 +46,12 @@ public class FriendshipService {
      */
     @Transactional
     public FriendshipDto createFriendship(CreateFriendshipDto request) {
+
+        // Prevent users from friending themselves
+        if (request.getUserId().equals(request.getFriendId())) {
+            throw new IllegalArgumentException("Users cannot friend themselves");
+        }
+
         // check if both users exist or throw not found exception
         var user = userService.findUser(request.getUserId());
         userService.findUser(request.getFriendId());
@@ -71,7 +78,7 @@ public class FriendshipService {
      * @throws FriendshipNotFoundException if no friendship has the requested ID
      */
     @Transactional
-    public FriendshipDto updateFriendshipStatus(FriendshipDto request) {
+    public FriendshipDto updateFriendshipStatus(UpdateFriendshipStatusDto request) {
         var friendship = findFriendship(request.getId());
         friendship.setStatus(request.getStatus());
         var saved = friendshipRepository.save(friendship);
