@@ -2,6 +2,7 @@ package com.roommatefinder.services;
 
 import com.roommatefinder.dtos.CreateFriendshipDto;
 import com.roommatefinder.dtos.FriendshipDto;
+import com.roommatefinder.dtos.UpdateFriendshipStatusDto;
 import com.roommatefinder.entities.Friendship;
 import com.roommatefinder.entities.User;
 import com.roommatefinder.exceptions.FriendshipAlreadyExistsException;
@@ -152,7 +153,7 @@ class FriendshipServiceTest {
     void updateFriendshipStatusUpdatesAndSavesExistingFriendship() {
         Friendship friendship = new Friendship();
         Friendship saved = new Friendship();
-        FriendshipDto request = new FriendshipDto(1L, 10L, 20L, "ACCEPTED");
+        UpdateFriendshipStatusDto request = new UpdateFriendshipStatusDto(1L, "ACCEPTED");
         FriendshipDto expected = new FriendshipDto(1L, 10L, 20L, "ACCEPTED");
 
         when(friendshipRepository.findById(1L)).thenReturn(Optional.of(friendship));
@@ -168,7 +169,7 @@ class FriendshipServiceTest {
 
     @Test
     void updateFriendshipStatusThrowsWhenFriendshipDoesNotExist() {
-        FriendshipDto request = new FriendshipDto(1L, 10L, 20L, "ACCEPTED");
+        UpdateFriendshipStatusDto request = new UpdateFriendshipStatusDto(1L, "ACCEPTED");
         when(friendshipRepository.findById(1L)).thenReturn(Optional.empty());
 
         assertThrows(FriendshipNotFoundException.class,

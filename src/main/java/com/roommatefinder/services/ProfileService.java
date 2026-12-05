@@ -13,6 +13,8 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * Provides business operations for creating, reading, updating, and deleting roommate profiles.
  * A profile shares its ID with the user it belongs to.
@@ -24,6 +26,30 @@ public class ProfileService {
     private final ProfileRepository profileRepository;
     private final UserRepository userRepository;
     private final ProfileMapper profileMapper;
+
+    /**
+     * Gets all profiles.
+     *
+     * @return all profiles as DTOs
+     */
+    public List<ProfileDto> getProfiles() {
+        return profileRepository.findAll()
+                .stream()
+                .map(profileMapper::toDto)
+                .toList();
+    }
+
+    /**
+     * Finds a profile by its ID.
+     *
+     * @param profileId ID of the profile
+     * @return the matching profile entity
+     * @throws ProfileNotFoundException if the profile does not exist
+     */
+    public Profile getProfileEntity(Long profileId) {
+        return findProfile(profileId);
+    }
+
 
     /**
      * Gets the profile for a user.

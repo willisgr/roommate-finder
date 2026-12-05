@@ -2,10 +2,12 @@ package com.roommatefinder.controllers;
 
 import com.roommatefinder.dtos.CreateFriendshipDto;
 import com.roommatefinder.dtos.FriendshipDto;
+import com.roommatefinder.dtos.UpdateFriendshipStatusDto;
 import com.roommatefinder.services.FriendshipService;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -26,7 +28,7 @@ public class FriendshipController {
      */
     @GetMapping("/{id}")
     public ResponseEntity<Iterable<FriendshipDto>> getUserFriendships(@PathVariable Long id) {
-        return ResponseEntity.ok().body(friendshipService.getUserFriendships(id));
+        return ResponseEntity.ok(friendshipService.getUserFriendships(id));
     }
 
     /**
@@ -50,9 +52,11 @@ public class FriendshipController {
      * @param request body containing {@code id}, {@code userId}, {@code friendId}, and {@code status}
      * @return the updated friendship DTO with HTTP 200
      */
-    @PutMapping()
-    public ResponseEntity<FriendshipDto> updateFriendshipStatus(@RequestBody FriendshipDto request) {
-        return ResponseEntity.ok().body(friendshipService.updateFriendshipStatus(request));
+    @PutMapping
+    public ResponseEntity<FriendshipDto> updateFriendshipStatus(
+            @RequestBody UpdateFriendshipStatusDto request) {
+        return ResponseEntity.ok(
+                friendshipService.updateFriendshipStatus(request));
     }
 
     /**
@@ -61,6 +65,7 @@ public class FriendshipController {
      * @param id ID of the friendship to delete
      * @return an empty HTTP 204 response
      */
+    @Transactional
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteFriendship(@PathVariable Long id) {
         friendshipService.deleteFriendship(id);
