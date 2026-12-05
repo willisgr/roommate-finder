@@ -3,8 +3,6 @@ package com.roommatefinder.controllers;
 import com.roommatefinder.dtos.FindMatchDto;
 import com.roommatefinder.dtos.MatchResultDto;
 import com.roommatefinder.dtos.ProfileDto;
-import com.roommatefinder.mappers.ProfileMapper;
-import com.roommatefinder.repositories.ProfileRepository;
 import com.roommatefinder.services.ProfileService;
 import com.roommatefinder.services.WeightedMatchingService;
 import org.springframework.http.HttpStatus;
@@ -20,22 +18,16 @@ import java.util.ArrayList;
 @RequestMapping("/profile")
 public class ProfileController {
 
-    private final ProfileRepository profileRepository;
-    private final ProfileMapper profileMapper;
+
     private final ProfileService profileService;
     private final WeightedMatchingService matcher;
 
     public ProfileController(
-            ProfileRepository profileRepository,
-            ProfileMapper profileMapper,
             ProfileService profileService,
             WeightedMatchingService weightedMatchingService) {
 
-        this.profileRepository = profileRepository;
-        this.profileMapper = profileMapper;
         this.profileService = profileService;
         this.matcher = weightedMatchingService;
-
     }
 
     /**
@@ -49,17 +41,9 @@ public class ProfileController {
         return ResponseEntity.ok(profileService.getProfile(id));
     }
 
-    /**
-     * Returns all profiles.
-     *
-     * @return all profiles as DTOs
-     */
     @GetMapping
     public Iterable<ProfileDto> getProfiles() {
-        return profileRepository.findAll()
-                .stream()
-                .map(profileMapper::toDto)
-                .toList();
+        return profileService.getProfiles();
     }
 
     /**
@@ -110,18 +94,18 @@ public class ProfileController {
      * Calculates the match percentage between two profiles.
      *
      * @param request IDs of the target and candidate users
-     * @return the match result, or HTTP 404 if either profile does not exist
+     * @return the match result
      */
     @GetMapping("/get-match")
     public ResponseEntity<MatchResultDto> getSingleMatch(FindMatchDto request) {
-        var target = profileRepository.findById(request.getTargetUserId()).orElse(null);
-        var candidate = profileRepository.findById(request.getCandidateUserId()).orElse(null);
-        if (target == null || candidate == null) return ResponseEntity.notFound().build();
+        var target = profileService.getProfileEntity(request.getTargetUserId());
+        var candidate = profileService.getProfileEntity(request.getCandidateUserId());
 
         var result = new MatchResultDto(
                 target.getId(),
                 candidate.getId(),
                 matcher.getUserMatch(target, candidate));
+
         return ResponseEntity.ok(result);
     }
 
@@ -133,8 +117,7 @@ public class ProfileController {
      */
     @GetMapping("/{id}/get-all-matches")
     public ResponseEntity<Iterable<MatchResultDto>> getAllMatches(@PathVariable Long id) {
-        var target = profileRepository.findById(id).orElse(null);
-        if (target == null) return ResponseEntity.notFound().build();
+        var target = profileService.getProfileEntity(id);
 
         var matches = matcher.getUserMatches(target);
         var result = new ArrayList<MatchResultDto>();
