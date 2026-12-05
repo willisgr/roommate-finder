@@ -20,7 +20,7 @@ services:
   app:
     build:
       context: .
-      dockerfile: DockerFile
+      dockerfile: DockerFile.backend
     container_name: test_app
     ports:
       - "8080:8080"
@@ -28,6 +28,17 @@ services:
       - SPRING_PROFILES_ACTIVE=test
     depends_on:
       - db
+    restart: on-failure
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../Dockerfile.frontend
+    container_name: test_frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - app
     restart: on-failure
 
 volumes:
